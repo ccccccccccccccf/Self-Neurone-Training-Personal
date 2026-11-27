@@ -25,7 +25,7 @@ os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
 #from torchvision import datasets, transforms
 #from torch.utils.data import DataLoader
 import matplotlib.pyplot as plt
-fig = plt.figure()
+#fig = plt.figure()
 torch.manual_seed(67)
 np.random.seed(67)
 while True:
@@ -63,6 +63,73 @@ def psave(mlp00,filename):
 def pload(filename, mlp00):
         with open(f"parameter/{filename}/parameter.pth", "rb") as file01:#rb meen read binary
             mlp00.load_state_dict(torch.load(file01, weights_only=True))
+def bitmap_nxn_generator(n, functionthatuseoutputtodosomething=None):
+    grid = np.zeros((n, n), dtype=np.float32)
+    fig, ax = plt.subplots()
+    plt.subplots_adjust(top=0.67)
+    img = ax.imshow(grid, cmap="gray", vmin=0, vmax=1)
+    ax.set_title("1+1=3", pad=10)
+    
+    btn1_ax = fig.add_axes([0.1, 0.88, 0.30, 0.06])
+    btn1 = button1.Button(ax=btn1_ax, label="ResetUrUglyDraw",color="#2b5c8f",hovercolor="#4682b4")
+    
+    sld_ax = fig.add_axes([0.25, 0.80, 0.50, 0.04])
+    sld = button1.Slider(sld_ax, "Thikcness", 1, 8, valinit=5)
+    
+    btn2init = fig.add_axes([0.6, 0.88, 0.3, 0.06])
+    btn2=button1.Button(ax=btn2init, label="Submit", color="#FF0000", hovercolor="#00FF00")
+    
+    btn1.label.set_color("white")
+    btn1.label.set_fontsize(5)
+    btn1.label.set_fontweight("bold")
+    
+    btn2.label.set_color("white")
+    btn1.label.set_fontsize(11)
+    
+    def paint(event):
+        if event.inaxes != ax or event.xdata is None or event.ydata is None:
+            return
+        
+        x, y = int(round(event.xdata)), int(round(event.ydata))
+        r = int(sld.val) - 1 
+        x_min, x_max = max(0, x - r), min(28, x + r + 1)
+        y_min, y_max = max(0, y - r), min(28, y + r + 1)
+        grid[y_min:y_max, x_min:x_max] = 1.0
+        img.set_data(grid)
+        fig.canvas.draw_idle()
+    modedraw = False
+    def update1(val):
+        ax.set_title(f"1+1= {int(val)}")
+        fig.canvas.draw_idle()
+    def on_click(event):
+        #print("Current slider value:", sld.val)
+        grid[:] = 0.0
+        img.set_data(grid)
+        fig.canvas.draw_idle()
+    def on_press(event):
+        nonlocal modedraw
+        if event.inaxes == ax:
+            modedraw = True
+            paint(event)
+    def on_move(event):
+        if modedraw:
+            paint(event)
+    def on_release(event):
+        nonlocal modedraw
+        modedraw = False
+    def on_submit(event):
+        #bitmap1=[]
+        data1=img.get_array().data.copy()
+        #bitmap1.append(data1)
+        if functionthatuseoutputtodosomething is not None:
+            functionthatuseoutputtodosomething(data1)
+    fig.canvas.mpl_connect("button_press_event", on_press)
+    fig.canvas.mpl_connect("motion_notify_event", on_move)
+    fig.canvas.mpl_connect("button_release_event", on_release)
+    btn1.on_clicked(on_click)
+    btn2.on_clicked(on_submit)
+    sld.on_changed(update1)
+    plt.show()
 
 if mode==0:
     testx=[[1.],[3.],[5.],[7.],[9.]]
@@ -183,7 +250,7 @@ if mode==2:
             # mlp2.load_state_dict(torch.load("parameter/digitparameter1.pth"))
     # mlp2.eval()
     opt1=torch.optim.Adam((mlp2.parameters()), lr=0.0001)
-    for i in range(5):
+    for i in range(10):
         for traintensor, trainans in chunk:
             #trainans_expand = F.one_hot(trainans, num_classes=10).float()
             loss2=nn.CrossEntropyLoss()(mlp2(traintensor), trainans)
@@ -210,9 +277,16 @@ if mode==2:
         # torch.save(mlp2.state_dict(), "parameter/digit/digitparameter.pth")
     input1="247"
     mlp2.eval()
-    while input1=="":
+    def predict(data):
+        fixedata=torch.tensor(data, dtype=torch.float32, requires_grad=False).reshape(1,-1)
+        with torch.no_grad():
+            print(f"Predict: {torch.argmax(mlp2(fixedata), dim=1).item()}")
+        
+    while True:
         try:
-            intput1=int(input("no. of category(0-9999)"))
+            intput1=int(input("no. of category(0-9999), go next step need type 0:"))
+            if intput1==0:
+                break
             chosenone=test_data.data.numpy()[intput1:intput1+1]
             plt.figure(1)
             plt.imshow(chosenone[0], cmap="grey")
@@ -225,33 +299,9 @@ if mode==2:
             print("qefwgernht")
         except IndexError:
             print("hfjtewrgty4rqv35 35y15 y3y5 13 gy5biequiu gv g4g4g4c1ug4cv iurgv grvui gr3")
-    while 1==1:
-        fig(3)
-if mode==3:
-    fig, ax = plt.subplots(figsize=(6, 4))
-    plt.subplots_adjust(top=0.82)
-    line, = ax.plot([1, 2, 3, 4], [1, 4, 2, 3], color="blue", lw=2)
-    ax.set_title("Click the button above", pad=10)
-    btn_ax = fig.add_axes([0.35, 0.88, 0.30, 0.06])
-    btn = button1.Button(ax=btn_ax, label="Print Value",color="#2b5c8f",hovercolor="#4682b4")
-    sld_ax = fig.add_axes([0.25, 0.80, 0.50, 0.04])
-    sld = button1.Slider(sld_ax, "Value ", 0, 10, valinit=5)
-    btn.label.set_color("white")
-    btn.label.set_fontsize(11)
-    btn.label.set_fontweight("bold")
-    def on_click(event):
-        new_color = "red" if line.get_color() == "blue" else "blue"
-        line.set_color(new_color)
-        fig.canvas.draw_idle()
-    def update(val):
-        line.set_ydata([4 * val, 5 * val, 6 * val])
-        fig.canvas.draw_idle()
-    sld.on_changed(update)
-    btn.on_clicked(clicked)
-    
-    fig.savefig("test.png")
-    plt.show()
-    pass
+
+    print(f"predicted: {bitmap_nxn_generator(28, predict)}")
+
 
     
     
