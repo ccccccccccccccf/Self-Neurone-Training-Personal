@@ -19,6 +19,7 @@ import torch.optim as optim
 from torchvision import datasets, transforms
 from torch.utils.data import DataLoader
 import matplotlib.pyplot as plt
+import matplotlib.widgets as button1
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
 
 #from torchvision import datasets, transforms
@@ -47,7 +48,22 @@ def main():
     if mode == 0:
         plt.figure(1)
     plt.show()
-    
+def psave(mlp00,filename):
+    temp=""
+    temp01=""
+    for ii, jj in mlp00.state_dict().items():
+        for a in jj.tolist():
+            temp01+=f'{a},\n'
+        temp+=f"{ii!r}: torch.tensor([\n{temp01}], dtype=torch.float32),\n"
+    with open(f"parameter/{filename}/parameter.txt", "w") as file1:
+        #file1.write(mlp2.parameters())
+        file1.write(f"{{\n{temp}}}")
+        pass
+    torch.save(mlp00.state_dict(), f"parameter/{filename}/parameter.pth")
+def pload(filename, mlp00):
+        with open(f"parameter/{filename}/parameter.pth", "rb") as file01:#rb meen read binary
+            mlp00.load_state_dict(torch.load(file01, weights_only=True))
+
 if mode==0:
     testx=[[1.],[3.],[5.],[7.],[9.]]
     testy=[[1.],[2.],[2.],[4.],[5.]]
@@ -157,12 +173,17 @@ if mode==2:
     chunk=DataLoader(train_data, batch_size=128,shuffle=True)
     #traintensor=torch.tensor(sampledata, dtype=torch.float32)/255
     #trainans=torch.tensor(sampleanswer, dtype=torch.long)
-    
     mlp2=nn.Sequential(nn.Flatten(),nn.Linear(28*28, 128),nn.ReLU(), nn.Linear(128,64),nn.ReLU(),nn.Linear(64,10))#nn.Softmax(dim=1))
-    # mlp2.load_state_dict(torch.load("parameter/digitparameter1.pth"))
+    try:
+        if input("From file?(true) ")=="true":
+            pload("digit", mlp2)
+    except:
+        print("failed")
+        pass
+            # mlp2.load_state_dict(torch.load("parameter/digitparameter1.pth"))
     # mlp2.eval()
-    opt1=torch.optim.Adam((mlp2.parameters()), lr=0.001)
-    for i in range(1):
+    opt1=torch.optim.Adam((mlp2.parameters()), lr=0.0001)
+    for i in range(5):
         for traintensor, trainans in chunk:
             #trainans_expand = F.one_hot(trainans, num_classes=10).float()
             loss2=nn.CrossEntropyLoss()(mlp2(traintensor), trainans)
@@ -172,18 +193,24 @@ if mode==2:
         if True:
             print(f"---{i} th---")
             print(loss2)
-    os.makedirs("parameter/digit", exist_ok=True)
-    temp=""
+    os.makedirs(os.path.join("parameter", "digit"), exist_ok=True)
     if input("saved:(true) ")=="true":
+        psave(mlp2, "digit")
+    else:
+        print("didn't")
         #for ii, jj in mlp2.state_dict().items()
-        for ii, jj in mlp2.state_dict().items():
-            temp+=f"{ii!r}: torch.tensor({jj.tolist()}, dtype=torch.float32),\n"
-        with open("parameter/digit/digitparameter1.txt", "w") as file1:
-            #file1.write(mlp2.parameters())
-            file1.write(f"{{\n{temp}}}")
-            pass
-        torch.save(mlp2.state_dict(), "parameter/digit/digitparameter.pth")
-    while True:
+        # for ii, jj in mlp2.state_dict().items():
+        #     for a in jj.tolist():
+        #         temp01+=f'{a},\n'
+        #     temp+=f"{ii!r}: torch.tensor([\n{temp01}\n], dtype=torch.float32),\n"
+        # with open("parameter/digit/digitparameter1.txt", "w") as file1:
+        #     #file1.write(mlp2.parameters())
+        #     file1.write(f"{{\n{temp}}}")
+        #     pass
+        # torch.save(mlp2.state_dict(), "parameter/digit/digitparameter.pth")
+    input1="247"
+    mlp2.eval()
+    while input1=="":
         try:
             intput1=int(input("no. of category(0-9999)"))
             chosenone=test_data.data.numpy()[intput1:intput1+1]
@@ -191,7 +218,6 @@ if mode==2:
             plt.imshow(chosenone[0], cmap="grey")
             plt.axis("off")
             aaaa=(torch.tensor(chosenone, dtype=torch.float32)/255)
-            mlp2.eval()
             with torch.no_grad():
                 print(f"Predicted: {torch.argmax(mlp2(aaaa), dim=1).item()}, expected: {test_data.targets.numpy()[intput1]}")
             plt.show()
@@ -199,10 +225,32 @@ if mode==2:
             print("qefwgernht")
         except IndexError:
             print("hfjtewrgty4rqv35 35y15 y3y5 13 gy5biequiu gv g4g4g4c1ug4cv iurgv grvui gr3")
-    #plt.show()
+    while 1==1:
+        fig(3)
 if mode==3:
-    pass
-def train(y, times=100):
+    fig, ax = plt.subplots(figsize=(6, 4))
+    plt.subplots_adjust(top=0.82)
+    line, = ax.plot([1, 2, 3, 4], [1, 4, 2, 3], color="blue", lw=2)
+    ax.set_title("Click the button above", pad=10)
+    btn_ax = fig.add_axes([0.35, 0.88, 0.30, 0.06])
+    btn = button1.Button(ax=btn_ax, label="Print Value",color="#2b5c8f",hovercolor="#4682b4")
+    sld_ax = fig.add_axes([0.25, 0.80, 0.50, 0.04])
+    sld = button1.Slider(sld_ax, "Value ", 0, 10, valinit=5)
+    btn.label.set_color("white")
+    btn.label.set_fontsize(11)
+    btn.label.set_fontweight("bold")
+    def on_click(event):
+        new_color = "red" if line.get_color() == "blue" else "blue"
+        line.set_color(new_color)
+        fig.canvas.draw_idle()
+    def update(val):
+        line.set_ydata([4 * val, 5 * val, 6 * val])
+        fig.canvas.draw_idle()
+    sld.on_changed(update)
+    btn.on_clicked(clicked)
+    
+    fig.savefig("test.png")
+    plt.show()
     pass
 
     
