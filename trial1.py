@@ -5,11 +5,12 @@
 # import torch.nn.functional as F
 # import torch.optim as optim
 # import numpy as np
-import pandas as pd
+
 # from scipy import ndimage, datasets
 # from keras.datasets import mnist
 import os
 import math
+import pandas as pd
 import numpy as np
 import torch
 import torch.nn as nn
@@ -19,9 +20,6 @@ from torchvision import datasets, transforms
 from torch.utils.data import DataLoader
 import matplotlib.pyplot as plt
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
-# Load MNIST without TensorFlow/Keras
-train_data = datasets.MNIST(root='./data', train=True, download=True, transform=transforms.ToTensor())
-test_data= datasets.MNIST(root='./data', train=False, download=True, transform=transforms.ToTensor())
 
 #from torchvision import datasets, transforms
 #from torch.utils.data import DataLoader
@@ -134,6 +132,8 @@ if mode == 1:
     
     
 if mode==2:
+    train_data = datasets.MNIST(root='./data', train=True, download=True, transform=transforms.ToTensor())
+    test_data= datasets.MNIST(root='./data', train=False, download=True, transform=transforms.ToTensor())
     img0=train_data.data.numpy()[3]
     img1=torch.tensor(train_data.data.numpy()[20856], dtype=torch.int32)
     #print(img1)
@@ -159,8 +159,10 @@ if mode==2:
     #trainans=torch.tensor(sampleanswer, dtype=torch.long)
     
     mlp2=nn.Sequential(nn.Flatten(),nn.Linear(28*28, 128),nn.ReLU(), nn.Linear(128,64),nn.ReLU(),nn.Linear(64,10))#nn.Softmax(dim=1))
+    # mlp2.load_state_dict(torch.load("parameter/digitparameter1.pth"))
+    # mlp2.eval()
     opt1=torch.optim.Adam((mlp2.parameters()), lr=0.001)
-    for i in range(10):
+    for i in range(1):
         for traintensor, trainans in chunk:
             #trainans_expand = F.one_hot(trainans, num_classes=10).float()
             loss2=nn.CrossEntropyLoss()(mlp2(traintensor), trainans)
@@ -170,6 +172,17 @@ if mode==2:
         if True:
             print(f"---{i} th---")
             print(loss2)
+    os.makedirs("parameter/digit", exist_ok=True)
+    temp=""
+    if input("saved:(true) ")=="true":
+        #for ii, jj in mlp2.state_dict().items()
+        for ii, jj in mlp2.state_dict().items():
+            temp+=f"{ii!r}: torch.tensor({jj.tolist()}, dtype=torch.float32),\n"
+        with open("parameter/digit/digitparameter1.txt", "w") as file1:
+            #file1.write(mlp2.parameters())
+            file1.write(f"{{\n{temp}}}")
+            pass
+        torch.save(mlp2.state_dict(), "parameter/digit/digitparameter.pth")
     while True:
         try:
             intput1=int(input("no. of category(0-9999)"))
@@ -187,6 +200,8 @@ if mode==2:
         except IndexError:
             print("hfjtewrgty4rqv35 35y15 y3y5 13 gy5biequiu gv g4g4g4c1ug4cv iurgv grvui gr3")
     #plt.show()
+if mode==3:
+    pass
 def train(y, times=100):
     pass
 
@@ -240,3 +255,43 @@ def train(y, times=100):
     
     #print(opt)
     #print(d1)
+    
+    
+#     mlp3=nn.Sequential(nn.Flatten(),nn.Linear(3,6),nn.ReLU(), nn.Linear(6,1))
+#     print(list(mlp3.parameters()))
+#     print(list(mlp3.named_parameters()))
+#     print(mlp3.state_dict())
+#     [Parameter containing:
+# tensor([[ 0.4558,  0.0658, -0.2065],
+#         [ 0.2080,  0.2225,  0.3956],
+#         [ 0.0473,  0.0480,  0.5398],
+#         [-0.0817, -0.0514,  0.1209],
+#         [-0.1857,  0.2277,  0.3848],
+#         [ 0.3650, -0.5643, -0.4809]], requires_grad=True), Parameter containing:
+# tensor([ 0.2008,  0.3387,  0.3787,  0.1830, -0.5254,  0.2018],
+#        requires_grad=True), Parameter containing:
+# tensor([[-0.2503,  0.0989,  0.2125,  0.3540, -0.3210,  0.1858]],
+#        requires_grad=True), Parameter containing:
+# tensor([0.3728], requires_grad=True)]
+
+
+# [('1.weight', Parameter containing:
+# tensor([[ 0.4558,  0.0658, -0.2065],
+#         [ 0.2080,  0.2225,  0.3956],
+#         [ 0.0473,  0.0480,  0.5398],
+#         [-0.0817, -0.0514,  0.1209],
+#         [-0.1857,  0.2277,  0.3848],
+#         [ 0.3650, -0.5643, -0.4809]], requires_grad=True)), ('1.bias', Parameter containing:
+# tensor([ 0.2008,  0.3387,  0.3787,  0.1830, -0.5254,  0.2018],
+#        requires_grad=True)), ('3.weight', Parameter containing:
+# tensor([[-0.2503,  0.0989,  0.2125,  0.3540, -0.3210,  0.1858]],
+#        requires_grad=True)), ('3.bias', Parameter containing:
+# tensor([0.3728], requires_grad=True))]
+
+
+# OrderedDict([('1.weight', tensor([[ 0.4558,  0.0658, -0.2065],
+#         [ 0.2080,  0.2225,  0.3956],
+#         [ 0.0473,  0.0480,  0.5398],
+#         [-0.0817, -0.0514,  0.1209],
+#         [-0.1857,  0.2277,  0.3848],
+#         [ 0.3650, -0.5643, -0.48m09]])), ('1.bias', tensor([ 0.2008,  0.3387,  0.3787,  0.1830, -0.5254,  0.2018])), ('3.weight', tensor([[-0.2503,  0.0989,  0.2125,  0.3540, -0.3210,  0.1858]])), ('3.bias', tensor([0.3728]))])
