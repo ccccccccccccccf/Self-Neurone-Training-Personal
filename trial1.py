@@ -49,9 +49,10 @@ def main():
         plt.figure(1)
     plt.show()
 def psave(mlp00,filename):
+    os.makedirs(os.path.join("parameter", filename), exist_ok=True)
     temp=""
-    temp01=""
     for ii, jj in mlp00.state_dict().items():
+        temp01=""
         for a in jj.tolist():
             temp01+=f'{a},\n'
         temp+=f"{ii!r}: torch.tensor([\n{temp01}], dtype=torch.float32),\n"
@@ -74,10 +75,13 @@ def bitmap_nxn_generator(n, functionthatuseoutputtodosomething=None):
     btn1 = button1.Button(ax=btn1_ax, label="ResetUrUglyDraw",color="#2b5c8f",hovercolor="#4682b4")
     
     sld_ax = fig.add_axes([0.25, 0.80, 0.50, 0.04])
-    sld = button1.Slider(sld_ax, "Thikcness", 1, 8, valinit=5)
+    sld = button1.Slider(sld_ax, label="Thikcness", valmin=1, valmax=8, valinit=3.01)
     
     btn2init = fig.add_axes([0.6, 0.88, 0.3, 0.06])
     btn2=button1.Button(ax=btn2init, label="Submit", color="#FF0000", hovercolor="#00FF00")
+    
+    sld2_ax = fig.add_axes([0.25, 0.72, 0.50, 0.04])
+    sld2 = button1.Slider(sld2_ax, label="Contrast", valmin=0, valmax=1, valinit=0.6)
     
     btn1.label.set_color("white")
     btn1.label.set_fontsize(5)
@@ -91,10 +95,15 @@ def bitmap_nxn_generator(n, functionthatuseoutputtodosomething=None):
             return
         
         x, y = int(round(event.xdata)), int(round(event.ydata))
-        r = int(sld.val) - 1 
+        r = sld.val/2 -1 
         x_min, x_max = max(0, x - r), min(28, x + r + 1)
         y_min, y_max = max(0, y - r), min(28, y + r + 1)
-        grid[y_min:y_max, x_min:x_max] = 1.0
+        #grid[y_min:y_max, x_min:x_max] = 1.0
+        for i in range(round(y_min), round(y_max)):
+            for j in range(round(x_min), round(x_max)):
+                rr=((i - y)**2 + (j - x)**2)**0.5
+                grid[i, j] = max((1+sld2.val-rr/(r+1))*sld2.val,min(1,r-1-rr)*1e9)+max(grid[i, j], 0)#min(1, (1+sld2.val**0.5) - rr/(r+1)))
+                #grid[i, j] = max(sld2.val,min(1,r-0.3-rr)*1e9)#*max(grid[i, j], 1)#min(1, (1+sld2.val**0.5) - rr/(r+1)))
         img.set_data(grid)
         fig.canvas.draw_idle()
     modedraw = False
@@ -250,18 +259,22 @@ if mode==2:
             # mlp2.load_state_dict(torch.load("parameter/digitparameter1.pth"))
     # mlp2.eval()
     opt1=torch.optim.Adam((mlp2.parameters()), lr=0.0001)
-    for i in range(10):
-        for traintensor, trainans in chunk:
-            #trainans_expand = F.one_hot(trainans, num_classes=10).float()
-            loss2=nn.CrossEntropyLoss()(mlp2(traintensor), trainans)
-            loss2.backward()
-            opt1.step()
-            opt1.zero_grad()
-        if True:
-            print(f"---{i} th---")
-            print(loss2)
-    os.makedirs(os.path.join("parameter", "digit"), exist_ok=True)
+    if input("Need train?(true) ")=="true":
+        for i in range(50):
+            for traintensor, trainans in chunk:
+                #trainans_expand = F.one_hot(trainans, num_classes=10).float()
+                loss2=nn.CrossEntropyLoss()(mlp2(traintensor), trainans)
+                loss2.backward()
+                opt1.step()
+                opt1.zero_grad()
+            if True:
+                print(f"---{i} th---")
+                print(loss2)
+    else:
+        print("didnyt trained")
+    
     if input("saved:(true) ")=="true":
+        
         psave(mlp2, "digit")
     else:
         print("didn't")
