@@ -10,8 +10,7 @@
 # from keras.datasets import mnist
 import os
 import math
-import pandas as pd
-import numpy as np
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -27,7 +26,7 @@ os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
 import matplotlib.pyplot as plt
 #fig = plt.figure()
 torch.manual_seed(67)
-np.random.seed(67)
+
 while True:
     try:
         mode=int(input("Mode?"))
@@ -183,6 +182,9 @@ if mode==0:
     main()
 
 if mode == 1:
+    import pandas as pd
+    import numpy as np
+    np.random.seed(67)
     csvdata=pd.read_csv("ai_generated_data_to_test.csv")
     # print(list(csvdata.columns))
     # print(csvdata.iloc[:,[0,1,2,3,4,6]])
@@ -224,6 +226,9 @@ if mode == 1:
     
     
 if mode==2:
+    import pandas as pd
+    import numpy as np
+    np.random.seed(67)
     train_data = datasets.MNIST(root='./data', train=True, download=True, transform=transforms.ToTensor())
     test_data= datasets.MNIST(root='./data', train=False, download=True, transform=transforms.ToTensor())
     img0=train_data.data.numpy()[3]
@@ -314,7 +319,30 @@ if mode==2:
             print("hfjtewrgty4rqv35 35y15 y3y5 13 gy5biequiu gv g4g4g4c1ug4cv iurgv grvui gr3")
 
     print(f"predicted: {bitmap_nxn_generator(28, predict)}")
-
+if mode==3:
+    xlist=[0.,1.,10.]
+    ylist=[0.,2.,2.]
+    xm=max(xlist)
+    xlist=[x/xm for x in xlist]
+    degree=5
+    widges=[1.]*(degree+1)
+    def f(widges,x):
+        return sum(widges[k]*x**(len(widges)-k-1) for k in range(len(widges)))
+    def bp(widges, xlist, ylist, ls=0.67):
+        temp=[]
+        for i in range(len(widges)):
+            temp.append(widges[i]-ls*sum(2*(f(widges,x)-y)*x**(len(widges)-i-1) for x,y in zip(xlist,ylist))/len(xlist))
+        return temp
+    for i in range(50000):
+        print(f"---{i}th---")
+        widges=bp(widges,xlist,ylist,0.1)
+        
+    print(f"finale equation (", end="")
+    for i,v in enumerate(widges):
+        print(f"{v/(xm**(len(widges)-1-i)):.20f}x^{len(widges)-1-i}+", end="")
+    print(")")
+    for i in xlist:
+        print(f"f({i*xm}, {f(widges,i)})")
 
     
     
