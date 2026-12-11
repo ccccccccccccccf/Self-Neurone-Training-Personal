@@ -10,7 +10,7 @@
 # from keras.datasets import mnist
 import os
 import math
-
+import random
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -148,7 +148,7 @@ if mode==0:
     d1=d1/maxx
     x2=torch.cat([d1**5,d1**4,d1**3,d1**2,d1**1], dim=1)
     w=torch.tensor([[1.],[1.],[1.],[1.],[1.]], dtype=torch.float32, requires_grad=True)
-    b=torch.tensor(0., dtype=torch.float32, requires_grad=True)
+    b=torch.tensor(0.,dtype=torch.float32,requires_grad=True)
     opt = torch.optim.SGD([w,b], lr=0.05)
     xx=[]
     yy=[]
@@ -320,30 +320,93 @@ if mode==2:
 
     print(f"predicted: {bitmap_nxn_generator(28, predict)}")
 if mode==3:
-    xlist=[0.,1.,10.]
-    ylist=[0.,2.,2.]
+    xlist=[0.,1.,2.]
+    ylist=[0.,2.,4.]
     xm=max(xlist)
+    #xm=2*math.pi
     xlist=[x/xm for x in xlist]
-    degree=5
+    degree=2#even number
     widges=[1.]*(degree+1)
     def f(widges,x):
-        return sum(widges[k]*x**(len(widges)-k-1) for k in range(len(widges)))
-    def bp(widges, xlist, ylist, ls=0.67):
-        temp=[]
-        for i in range(len(widges)):
-            temp.append(widges[i]-ls*sum(2*(f(widges,x)-y)*x**(len(widges)-i-1) for x,y in zip(xlist,ylist))/len(xlist))
+        temp=0#widges[0]
+        for k in range(len(widges)):#1,len(widges),2):
+            temp+=widges[k]*x**(len(widges)-k-1)
+            #temp+=widges[k]*math.sin(((k-1)//2+1)*x)
+            #temp+=widges[k+1]*math.cos(((k-1)//2+1)*x)
         return temp
-    for i in range(50000):
-        print(f"---{i}th---")
-        widges=bp(widges,xlist,ylist,0.1)
+    def loss1(widges, xlist, ylist):
+        temp=0
+        for x,y in zip(xlist,ylist):
+           temp+=(f(widges,x)-y)**2
+        temp=temp/len(xlist)
+        # k=random.randint(0, len(xlist)-1)
+        # temp+=(f(widges,x)-y)**2
+        return temp
+    def bpbetter(widges, xlist, ylist, ls=0.67):
+        temp=[]
+        h=1e-4
+        for i in range(len(widges)):#_ in range(1000):#range(len(widges)):
+            #i=random.randint(0,len(widges)-1)
+            
+            wh1=widges[:]
+            wh2=widges[:]
+            wh1[i]+=h
+            wh2[i]-=h
+            gradient=(loss1(wh1,xlist,ylist)-loss1(wh2,xlist,ylist))/(2*h)
+            dgradient=(loss1(wh1,xlist,ylist)+loss1(wh2,xlist,ylist)-2*loss1(widges,xlist,ylist))
+            print(dgradient)
+            lsexp=(h**2)/dgradient
+            temp.append(widges[i]-ls*gradient)
+            #widges[i]=widges[i]-ls*gradient
+        return temp#widges#temp
+    #def ddf(widges, x):
+        #h=1e-8
+        #df= lambda x1: (loss1(widges,x1+h)-loss1(widges,x1-h)/(2*h))
+        #return df(df(x))
+    for i in range(2):
+        if i%1==0:
+            #print(f"---{i}th-{widges}--")
+            pass
+        
+        widges=bpbetter(widges,xlist,ylist,0.1)
         
     print(f"finale equation (", end="")
-    for i,v in enumerate(widges):
-        print(f"{v/(xm**(len(widges)-1-i)):.20f}x^{len(widges)-1-i}+", end="")
+    #print(f"f(x/2π)={widges[0]:.20f}+", end="")
+    for i in range(len(widges)):#1,len(widges),2):
+        temp=(i-1)//2+1
+        #print(f"{widges[i]:.20f}sin({temp}*x)+{widges[i+1]:.20f}cos({temp}*x)+", end="")
+        print(f"{widges[i]/(xm**(len(widges)-1-i)):.20f}x^{len(widges)-1-i}+", end="")
     print(")")
     for i in xlist:
         print(f"f({i*xm}, {f(widges,i)})")
-
+if mode==4:
+    import pandas as pd
+    import numpy as np
+    np.random.seed(67)
+    csvdata=pd.read_csv("ai_generated_data_to_test.csv")
+    X=csvdata.iloc[:,:5]
+    Y=csvdata.iloc[:,5]
+    print(X)
+    print(X.to_numpy())
+    XT=X.transpose()
+    W=np.linalg.inv(XT@X)@(XT@Y)
+    Wlist=W.tolist()
+    def f1(w,x):
+        temp=0
+        for theta,x1 in zip(w,x):
+            temp+=theta*x1
+        return temp
+    while True:
+        try:
+            input1=[float(input(f"{k}?")) for k in ["STR", "AGI", "INT", "STA", "LUCK"]]
+        except ValueError:
+            print("passed")
+            continue
+        print(f"{f1(Wlist,input1):.3f}")
+    #XT(Xtheta-y)=0
+    #theta=(XTX)^-1XTY
+    #X(n*d)
+    #theta=(d*1)
     
     
     
